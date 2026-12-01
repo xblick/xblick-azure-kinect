@@ -45,7 +45,7 @@ namespace xblick::k4a_node
         // (tf_static) stay the device's.
         std::optional<xblick::CameraInfo> color_file, depth_file;
 
-        // JSON for <base>/k4a_calibration: {"v": 1, "raw": ..., "depth_mode": "NFOV_UNBINNED", ...}
+        // JSON for xblick/<domain>/<base>/k4a_calibration: {"v": 1, "raw": ..., "depth_mode": "NFOV_UNBINNED", ...}
         std::string to_json() const;
         static CalibrationRecord from_json(const std::string& text);
         // The SDK's calibration, as the device would give it for these modes, with the files' intrinsics. Throws for

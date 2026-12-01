@@ -114,7 +114,7 @@ off it. The node therefore gives the step of the exposure as 1.
 
 ## Diagnostics
 
-Besides rates and drops, the status `azure_kinect` on `<base>/diagnostics` contains the following values.
+Besides rates and drops, the status `azure_kinect` on `/diagnostics` contains the following values.
 
 | Value | Meaning |
 | --- | --- |

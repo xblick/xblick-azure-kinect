@@ -25,7 +25,8 @@ only for subscribers that read pixels.
 [xblick-k4abt](https://github.com/xblick/xblick-k4abt). The tracker needs a capture with depth and IR of one
 exposure, and the calibration of the device. Both cross the process boundary without loss. Depth and IR travel as
 16-bit frames, and the tracker pairs them by their common stamp. The calibration travels as the raw record on
-`<base>/k4a_calibration`, from which `k4a_calibration_get_from_raw` rebuilds exactly the device's `k4a_calibration_t`.
+`xblick/<domain>/<base>/k4a_calibration`, from which `k4a_calibration_get_from_raw` rebuilds exactly the device's
+`k4a_calibration_t`.
 Microsoft's own offline processing feeds the tracker in the same way, with captures from recordings. The camera node
 does not know about body tracking, so several trackers or none can run.
 
@@ -38,7 +39,7 @@ installed CMake package. The table lists the decisions that a simplification cou
 | --- | --- | --- |
 | The depth engine gets its OpenGL context through EGL (`libxblick_k4a_egl.so`). | The SDK needs an X display for it, and the camera's host has none. | We maintain 15 Xlib and GLX functions of our own. See "Depth engine". |
 | The programs find libraries at run time through their RPATH. They do not use `LD_LIBRARY_PATH`. | See "Libraries at run time". | `CMakeLists.txt` contains linker options for it. |
-| Monitoring uses `<base>/diagnostics` with ROS's message. | Rerun and `xblick diagnostics` read the diagnostics. | A monitor of another framework has to read the topic or receive the report from the program that embeds the node. |
+| Monitoring uses `/diagnostics` with ROS's message. | Rerun and `xblick diagnostics` read the diagnostics. | A monitor of another framework has to read the topic or receive the report from the program that embeds the node. |
 | The IMU is one `sensor_msgs/Imu` per sample, only while a subscriber exists. | It is ROS's message. | A subscriber receives about 1600 small messages per second. |
 | Durchblick's generic point cloud node computes the point clouds, by default in the depth camera's geometry. The camera node computes none. | The node computes each cloud once on the GPU for every reader, and only while a reader exists. The same node serves every depth camera and uses ROS's `PointCloud2` layout. | A further process runs beside the camera. Durchblick needs `XBLICK_POINTS`, which needs a CUDA toolkit with `nvcc`. A reader on another host gets the whole cloud of 5.9 MB, or it starts its own node there. A cloud in the colour camera's geometry is available with `depth_to_color` as input. |
 | Rectified colour is a separate stream `color_rect` beside `color`. | Each reader chooses, and no reader pays for a stream that nobody reads. | The node has a second representation of the colour image. It decodes and remaps per frame while a subscriber exists. |

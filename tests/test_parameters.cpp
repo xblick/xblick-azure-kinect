@@ -19,6 +19,7 @@
 #include "clock.hpp"
 #include "xblick/camera.hpp"
 #include "xblick/parameters.hpp"
+#include "xblick/ros.hpp"
 #include "settings.hpp"
 #include "source.hpp"
 
@@ -241,7 +242,9 @@ namespace
         std::vector<ParameterEvent> events;
         std::mutex mutex;
         auto subscriber = client_session.declare_subscriber(
-            zenoh::KeyExpr("parameter_events"),  // every node's, as ROS's /parameter_events
+            // every node's, on ROS's /parameter_events (xblick 0.6: rmw_zenoh's key, any type hash)
+            zenoh::KeyExpr(ros::data_pattern(ros::of(client_session)->domain(), "/parameter_events",
+                                             "rcl_interfaces/msg/ParameterEvent")),
             [&](const zenoh::Sample& s) {
                 std::lock_guard lock(mutex);
                 events.push_back(ParameterEvent::deserialize(s.get_payload().as_vector()));

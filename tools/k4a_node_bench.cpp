@@ -205,8 +205,8 @@ int main(int argc, char** argv)
             const std::vector<std::uint8_t> jpeg = read_bytes(frame_dir + "/" + r.name + ".jpg");
             CalibrationRecord record{.raw = raw, .depth_mode = K4A_DEPTH_MODE_NFOV_UNBINNED,
                                      .color_resolution = r.mode, .fps = 30, .serial = "000000000000",
-                                     .depth_frame_id = "AzureKinectDepthCamera",
-                                     .color_frame_id = "AzureKinectCamera"};
+                                     .depth_frame_id = "bench_azurekinect_depth",
+                                     .color_frame_id = "bench_azurekinect_color"};
             const std::string base = std::string("bench/r") + r.name;  // ROS name tokens start with a letter
             Node node(session, NodeOptions{.base = base, .source = "bench", .cuda_device = device}, record);
             for (const auto& [scenario, transports] : scenarios)

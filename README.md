@@ -26,9 +26,9 @@ The node publishes below one base name. The default base is `cam/azurekinect`.
 | `<base>/depth_to_color` | image, `16UC1`, mm | The depth as the colour camera sees it. |
 | `<base>/depth_to_color_rect` | image, `16UC1`, mm | The depth as the camera of `color_rect` sees it. |
 | `<base>/imu` | `sensor_msgs/Imu` | One message per IMU sample, about 1600 per second. |
-| `<base>/tf_static` | `tf2_msgs/TFMessage` | The poses of the colour camera and the IMU in the depth camera's frame. |
-| `<base>/k4a_calibration` | JSON, queryable | The calibration record of the device. |
-| `<base>/diagnostics` | `diagnostic_msgs/DiagnosticArray` | Rates, drops, restarts, temperature and settings, about once a second. |
+| `/tf_static` | `tf2_msgs/TFMessage` | The poses of the colour camera and the IMU in the depth camera's frame. |
+| `xblick/<domain>/<base>/k4a_calibration` | JSON, queryable | The calibration record of the device. |
+| `/diagnostics` | `diagnostic_msgs/DiagnosticArray` | Rates, drops, restarts, temperature and settings, about once a second. |
 
 Every image stream carries its `CameraInfo`. Durchblick's point cloud node computes coloured point clouds from these
 streams on `<base>/points`. [xblick-k4abt](https://github.com/xblick/xblick-k4abt) publishes the tracked bodies on
@@ -41,7 +41,7 @@ clouds.
 | --- | --- |
 | Linux on x86-64 | everything |
 | CMake 3.24 or newer, Ninja, a C++20 compiler | the build |
-| Durchblick 0.5.5 or a later 0.5, C++ package | everything |
+| Durchblick 0.6, C++ package | everything |
 | zenoh-c and zenoh-cpp 1.10 | everything |
 | Azure Kinect Sensor SDK 1.4 with `k4arecord` and the depth engine | everything |
 | nlohmann_json, libjpeg or libjpeg-turbo, libpng | everything |

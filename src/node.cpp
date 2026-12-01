@@ -15,6 +15,7 @@
 
 #include "depth_to_color.hpp"
 #include "xblick/camera.hpp"
+#include "xblick/ros.hpp"
 #include "jpeg.hpp"
 #include "rectify.hpp"
 
@@ -452,7 +453,18 @@ namespace xblick::k4a_node
         : impl_(std::make_unique<Impl>())
     {
         Impl& m = *impl_;
+        if (record.depth_frame_id.empty() or record.color_frame_id.empty())
+        {
+            // the frames are the camera's own (the program names them after the base, e.g. armar6_azurekinect_depth)
+            throw std::invalid_argument("xblick-azure-kinect: the depth and colour frames must be set");
+        }
         m.o = options;
+        if (m.o.imu_frame_id.empty())
+        {
+            // the IMU's frame named after the base, as the program names every frame (armar6_azurekinect_imu)
+            m.o.imu_frame_id = check_name(options.base) + "_imu";
+            std::replace(m.o.imu_frame_id.begin(), m.o.imu_frame_id.end(), '/', '_');
+        }
         m.clock = DeviceClock(options.clock);
         m.record = record;
         m.calibration = record.calibration();
@@ -547,7 +559,7 @@ namespace xblick::k4a_node
                                                               record.depth_frame_id, record.color_frame_id));
             }
             transforms.transforms.push_back(pose_in_depth(m.calibration, K4A_CALIBRATION_TYPE_ACCEL,
-                                                          record.depth_frame_id, options.imu_frame_id));
+                                                          record.depth_frame_id, m.o.imu_frame_id));
             m.tf_static = std::make_unique<StaticTransformPublisher>(session, base, transforms);
         }
         // the gyroscope's axes turned into the accelerometer's, whose frame the samples are published in
@@ -562,7 +574,8 @@ namespace xblick::k4a_node
         {
             m.start_lanes();
         }
-        const std::string key = base + "/" + kCalibration;
+        // a key of ours below the ROS domain: xblick/<domain>/<base>/k4a_calibration (xblick 0.6)
+        const std::string key = ros::own_key(session, base + "/" + kCalibration);
         const std::string answer = record.to_json();
         m.calibration_queryable = session.declare_queryable(
             zenoh::KeyExpr(key), [key, answer](const zenoh::Query& query) { query.reply(zenoh::KeyExpr(key), answer); },
@@ -646,9 +659,12 @@ namespace xblick::k4a_node
         };
         DiagnosticStatus status;
         status.name = "azure_kinect";
-        status.hardware_id = m.record.serial;
+        // xblick 0.6: hardware_id stays empty, so that the publisher puts the camera there (readers of /diagnostics
+        // select a camera by it); the serial is a value. TODO(David): 0.5 had the serial as hardware_id.
+        status.hardware_id.clear();
         const std::uint64_t colors = (a.color_decoded + a.color_jpeg_only) - (b.color_decoded + b.color_jpeg_only);
-        status.values = {{"captures/s", number(rate)},
+        status.values = {{"serial", m.record.serial},
+                         {"captures/s", number(rate)},
                          {"fps", std::to_string(m.record.fps)},
                          {"dropped", std::to_string(dropped)},
                          {"restarts", std::to_string(restarts)},
@@ -774,7 +790,7 @@ namespace xblick::k4a_node
     {
         // asked again until an answer comes: right after a session connects, the node's queryable may not be known
         // to it yet, and a query then ends at once without answers
-        const std::string key = check_name(base) + "/" + kCalibration;
+        const std::string key = ros::own_key(session, check_name(base) + "/" + kCalibration);
         const auto deadline = std::chrono::steady_clock::now() + timeout;
         std::vector<std::string> records;
         while (records.empty() and std::chrono::steady_clock::now() < deadline)

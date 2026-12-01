@@ -39,6 +39,8 @@
 #include "depth_to_color.hpp"
 #include "xblick/camera.hpp"
 #include "xblick/points.hpp"
+#include "xblick/protocol.hpp"
+#include "xblick/ros.hpp"
 #include "egl_glx.hpp"
 #include "jpeg.hpp"
 #include "node.hpp"
@@ -186,7 +188,7 @@ namespace
         const std::string raw = read_file(K4A_TEST_CALIBRATION);
         CalibrationRecord record{.raw = raw, .depth_mode = K4A_DEPTH_MODE_NFOV_UNBINNED,
                                  .color_resolution = K4A_COLOR_RESOLUTION_720P, .fps = 30, .serial = "000000000000",
-                                 .depth_frame_id = "AzureKinectDepthCamera", .color_frame_id = "AzureKinectCamera"};
+                                 .depth_frame_id = "t_azurekinect_depth", .color_frame_id = "t_azurekinect_color"};
         const k4a_calibration_t six_kt = record.calibration();
         expect(six_kt.depth_camera_calibration.resolution_width == 640 and
                    six_kt.depth_camera_calibration.resolution_height == 576 and
@@ -200,7 +202,7 @@ namespace
         const auto& p = c.color_camera_calibration.intrinsics.parameters.param;
         const CameraInfo color = camera_info(c.color_camera_calibration, record.color_frame_id);
         expect(color.width == 1280 and color.height == 720 and color.distortion_model == "rational_polynomial" and
-                   color.header.frame_id == "AzureKinectCamera",
+                   color.header.frame_id == "t_azurekinect_color",
                "colour CameraInfo: size, model, frame");
         expect(color.k[0] == double(p.fx) and color.k[2] == double(p.cx) and color.k[4] == double(p.fy) and
                    color.k[5] == double(p.cy) and color.p[0] == double(p.fx) and color.p[3] == 0.0,
@@ -258,7 +260,7 @@ namespace
         expect(std::memcmp(&c.extrinsics, &device.extrinsics, sizeof(c.extrinsics)) == 0,
                "calibration files: the extrinsics stay the device's");
         CameraInfo color_info = with.color_info();
-        expect(color_info.header.frame_id == "AzureKinectCamera" and color_info.p == color.p and
+        expect(color_info.header.frame_id == "t_azurekinect_color" and color_info.p == color.p and
                    color_info.k == color.k and with.depth_info().distortion_model == "plumb_bob",
                "calibration files: the streams' CameraInfo is the files' (their own P), in the record's frames");
         const CalibrationRecord back = CalibrationRecord::from_json(with.to_json());
@@ -359,30 +361,31 @@ namespace
         const CalibrationRecord queried = query_calibration(client, base);
         expect(queried.to_json() == record.to_json(), "<base>/k4a_calibration answers the record");
 
-        // <base>/tf_static: the colour camera's pose in the depth camera's frame; it maps a point as the SDK does
+        // /tf_static (xblick 0.6: ROS's global topic, transient local): the colour camera's pose in the depth camera's
+        // frame; it maps a point as the SDK does. Ordered here: the colour camera's, then the IMU's.
+        StaticTransformSubscriber tf_static(client, base);
         std::optional<TFMessage> tf;
-        for (int attempt = 0; attempt < 50 and not tf; ++attempt)
+        for (int attempt = 0; attempt < 100 and not tf; ++attempt)
         {
-            zenoh::Session::GetOptions options;
-            options.timeout_ms = 500;
-            auto replies = client.get(zenoh::KeyExpr(base + "/tf_static"), "", zenoh::channels::FifoChannel(4),
-                                      std::move(options));
-            for (auto r = replies.recv(); std::holds_alternative<zenoh::Reply>(r); r = replies.recv())
+            const std::optional<TFMessage> got = tf_static.latest();
+            if (got and got->transforms.size() == 2)
             {
-                const auto& reply = std::get<zenoh::Reply>(r);
-                if (reply.is_ok())
+                tf = got;
+                if (tf->transforms[0].child_frame_id != record.color_frame_id)
                 {
-                    expect(reply.get_ok().get_encoding().as_string() == "application/cdr;tf2_msgs/msg/TFMessage",
-                           "tf_static's encoding");
-                    tf = TFMessage::deserialize(reply.get_ok().get_payload().as_vector());
+                    std::swap(tf->transforms[0], tf->transforms[1]);
                 }
             }
+            else
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            }
         }
-        expect(tf and tf->transforms.size() == 2, "<base>/tf_static answers the colour camera's and the IMU's poses");
+        expect(tf and tf->transforms.size() == 2, "/tf_static has the colour camera's and the IMU's poses");
         if (tf and tf->transforms.size() == 2)
         {
             const TransformStamped& imu_pose = tf->transforms[1];
-            expect(imu_pose.header.frame_id == record.depth_frame_id and imu_pose.child_frame_id == "AzureKinectImu",
+            expect(imu_pose.header.frame_id == record.depth_frame_id and imu_pose.child_frame_id == "t_k4a_imu",
                    "depth camera -> IMU");
             const TransformStamped& t = tf->transforms[0];
             expect(t.header.frame_id == record.depth_frame_id and t.child_frame_id == record.color_frame_id,
@@ -437,7 +440,7 @@ namespace
             return;
         }
         expect(d->encoding == "16UC1" and d->width == 640 and d->height == 576 and
-                   d->header.frame_id == "AzureKinectDepthCamera",
+                   d->header.frame_id == "t_azurekinect_depth",
                "depth frame");
         const auto* dp = reinterpret_cast<const std::uint16_t*>(d->data());
         const int seq_d = int(dp[0]) - 500;
@@ -487,7 +490,10 @@ namespace
         std::vector<std::vector<std::uint8_t>> received;
         std::mutex mutex;
         auto raw_sub = client.declare_subscriber(
-            zenoh::KeyExpr(base + "/color/image_raw/compressed"),
+            // xblick 0.6: the bytes of a compressed image go on K/_buf_cpu below the topic's key K
+            zenoh::KeyExpr(ros::data_pattern(ros::of(client)->domain(), "/" + base + "/color/image_raw/compressed",
+                                             "sensor_msgs/msg/CompressedImage") +
+                           "/" + std::string(protocol::kBufCpu)),
             [&](const zenoh::Sample& sample) {
                 std::lock_guard lock(mutex);
                 received.push_back(CompressedImage::deserialize(sample.get_payload().as_vector()).data);
@@ -603,7 +609,7 @@ namespace
             return;
         }
         expect(frame->encoding == "16UC1" and frame->width == 1280 and frame->height == 720 and
-                   frame->header.frame_id == "AzureKinectCamera",
+                   frame->header.frame_id == "t_azurekinect_color",
                "depth_to_color has the colour camera's size and frame");
         std::optional<CameraInfo> info = sub.camera_info();
         for (int attempt = 0; attempt < 100 and not info; ++attempt)  // it may come after the frame
@@ -927,7 +933,7 @@ namespace
         }
         const std::string what = "color_rect (" + base + "): ";
         expect(r and c and r->encoding == "rgb8" and r->width == 1280 and r->height == 720 and
-                   r->header.frame_id == "AzureKinectCamera" and node.stats().color_rect > 0,
+                   r->header.frame_id == "t_azurekinect_color" and node.stats().color_rect > 0,
                (what + "arrives").c_str());
         if (not(r and c))
         {
@@ -1278,17 +1284,20 @@ namespace
                   source2->record());
         ImageSubscriber depth(client, base + "/depth", {.transport = Transport::Raw});
         std::mutex imu_mutex;
-        std::vector<std::pair<std::string, Imu>> imu;  // encoding, sample
+        std::vector<std::pair<std::string, Imu>> imu;  // key, sample
         std::vector<DiagnosticArray> diagnostics;
         auto imu_subscriber = client.declare_subscriber(
-            zenoh::KeyExpr(base + "/imu"),
+            // xblick 0.6: a plain subscriber on the topic's key with any type hash (ROS's rmw_zenoh keys)
+            zenoh::KeyExpr(ros::data_pattern(ros::of(client)->domain(), "/" + base + "/imu", "sensor_msgs/msg/Imu")),
             [&](const zenoh::Sample& sample) {
                 std::lock_guard lock(imu_mutex);
-                imu.emplace_back(sample.get_encoding().as_string(), Imu::deserialize(sample.get_payload().as_vector()));
+                imu.emplace_back(std::string(sample.get_keyexpr().as_string_view()),
+                                 Imu::deserialize(sample.get_payload().as_vector()));
             },
             zenoh::closures::none);
         auto diagnostics_subscriber = client.declare_subscriber(
-            zenoh::KeyExpr(base + "/diagnostics"),
+            zenoh::KeyExpr(ros::data_pattern(ros::of(client)->domain(), "/diagnostics",
+                                             "diagnostic_msgs/msg/DiagnosticArray")),
             [&](const zenoh::Sample& sample) {
                 std::lock_guard lock(imu_mutex);
                 diagnostics.push_back(DiagnosticArray::deserialize(sample.get_payload().as_vector()));
@@ -1336,7 +1345,8 @@ namespace
             const k4a_imu_sample_t written = imu_sample(0, 0);
             const float* g = written.gyro_sample.v;
             const double gx = r[0] * g[0] + r[1] * g[1] + r[2] * g[2], gz = r[6] * g[0] + r[7] * g[1] + r[8] * g[2];
-            expect(encoding == "application/cdr;sensor_msgs/msg/Imu" and first.header.frame_id == "AzureKinectImu" and
+            expect(encoding.find("sensor_msgs::msg::dds_::Imu_") != std::string::npos and
+                       first.header.frame_id == "t_k4a_playback_imu" and
                        first.orientation_covariance[0] == -1.0 and
                        std::abs(first.linear_acceleration.y - -9.81) < 1e-5 and
                        std::abs(first.angular_velocity.x - gx) < 1e-6 and
@@ -1349,9 +1359,11 @@ namespace
             }
             expect(increasing, "playback: the IMU stamps go on increasing, also over a loop");
         }
-        // <base>/diagnostics: what report() returned
-        expect(diagnostics.size() == 1 and diagnostics[0].status.size() == 1 and diagnostics[0].status[0] == reported,
-               "playback: report() publishes its status on <base>/diagnostics");
+        // /diagnostics: what report() returned, with the camera as hardware_id (the publisher fills an empty one)
+        DiagnosticStatus published = reported;
+        published.hardware_id = base;
+        expect(diagnostics.size() == 1 and diagnostics[0].status.size() == 1 and diagnostics[0].status[0] == published,
+               "playback: report() publishes its status on /diagnostics");
         const auto value = [&](const std::string& key) {
             for (const KeyValue& kv : reported.values)
             {
@@ -1362,7 +1374,7 @@ namespace
             }
             return std::string("(missing)");
         };
-        expect(reported.name == "azure_kinect" and reported.hardware_id == record.serial and
+        expect(reported.name == "azure_kinect" and reported.values.at(0).value == record.serial and
                    reported.level == DiagnosticStatus::kOk and std::stod(value("captures/s")) > 0 and
                    std::stod(value("imu/s")) > 0 and value("recording") == path,
                "playback: the diagnostics name the camera and its rates (" + reported.message + ")");

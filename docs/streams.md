@@ -45,20 +45,20 @@ Use `depth_to_color_rect` for nodes that read `color_rect`. Examples are RGB-D n
 
 | Topic | Type | Content |
 | --- | --- | --- |
-| `<base>/k4a_calibration` | JSON, queryable | The calibration record: the raw device calibration, the depth mode and the colour resolution. |
-| `<base>/tf_static` | `tf2_msgs/TFMessage`, also queryable | The poses of the colour camera and of the IMU in the depth camera's frame. |
+| `xblick/<domain>/<base>/k4a_calibration` | JSON, queryable | The calibration record: the raw device calibration, the depth mode and the colour resolution. |
+| `/tf_static` | `tf2_msgs/TFMessage`, also queryable | The poses of the colour camera and of the IMU in the depth camera's frame. |
 | `<base>/imu` | `sensor_msgs/Imu` | One message per IMU sample, about 1600 per second, while a subscriber exists. |
 
 The poses in `tf_static` come from the factory calibration, as in ROS's `/tf_static`. The pose of the camera on its
 mount belongs to the model of the robot or rig that carries it.
 
 An IMU message contains the acceleration in m/s^2 and the angular velocity in rad/s. Both are in the frame of the
-accelerometer, and the node turns the axes of the gyroscope into that frame. The frame is `AzureKinectImu` by default,
+accelerometer, and the node turns the axes of the gyroscope into that frame. The frame is `<base>_imu` by default,
 and `--imu-frame-id` changes it. The message contains no orientation. `--no-imu` turns the stream off.
 
 ### Diagnostics
 
-`<base>/diagnostics` is a `diagnostic_msgs/DiagnosticArray`. Three programs publish on it, about once a second.
+`/diagnostics` is a `diagnostic_msgs/DiagnosticArray`. Three programs publish on it, about once a second.
 
 | Status | Publisher | Content |
 | --- | --- | --- |
@@ -66,7 +66,8 @@ and `--imu-frame-id` changes it. The message contains no orientation. `--no-imu`
 | `body_tracking` | `xblick-k4abt` ([xblick-k4abt](https://github.com/xblick/xblick-k4abt)) | Rates, latency, unpaired frames, busy frames, rate-limited frames, settings. |
 | `point_cloud` | Durchblick's point cloud node | The status of that node. |
 
-The status `azure_kinect` uses the serial number of the device as `hardware_id`. Its level is WARN after drops, after
+The status `azure_kinect` goes to `/diagnostics` with the camera (the base) as `hardware_id` and the serial number
+of the device as the value `serial`. Its level is WARN after drops, after
 restarts, or while the device delivers less than 90 % of its frame rate. Its level is ERROR while no captures arrive.
 [parameters.md](parameters.md#diagnostics) lists the further values.
 

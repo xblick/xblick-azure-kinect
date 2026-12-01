@@ -7,7 +7,7 @@
 # ctest). Installs the libraries as the CMake package xblick_k4a (xblick_k4a::xblick_k4a), for programs that build on
 # the node. Body tracking from the node's streams is the repository xblick-k4abt.
 cmake_minimum_required(VERSION 3.22)
-project(xblick_azure_kinect VERSION 0.4.0 LANGUAGES CXX)
+project(xblick_azure_kinect VERSION 0.5.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -30,7 +30,7 @@ endif()
 # later 0.5.x): publish_jpeg, pin_host,
 # StaticTransformPublisher, Imu, diagnostics, CameraInfo::read_file, Options, Parameters, RVL for depth, ring keys with
 # the host; point clouds (the tests use its point cloud node xblick-points when Durchblick was built with it)
-find_package(xblick 0.5.5 REQUIRED OPTIONAL_COMPONENTS points)
+find_package(xblick 0.6 REQUIRED OPTIONAL_COMPONENTS points)
 find_package(k4a 1.4 REQUIRED)
 find_package(k4arecord 1.4 REQUIRED)
 find_package(nlohmann_json 3 REQUIRED)

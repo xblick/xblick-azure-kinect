@@ -84,7 +84,8 @@ Durations: not recorded. Give `ctest` a timeout.
 - Mode: `fps` 30, `depth.mode` NFOV_UNBINNED, `color.resolution` 720P, `color.brightness` 128,
   `clock.offset_estimator` mean. Ring slots per stream: 32.
 - `--cuda-device`: 0 in CUDA builds, else none. `--depth-engine-gpu`: the CUDA device, else 0.
-- Frames: `AzureKinectDepthCamera`, `AzureKinectCamera`, `AzureKinectImu`. `source`: `cam`, with playback
+- Frames: `<base>_depth`, `<base>_color`, `<base>_imu` (base with `_` for `/`: `armar6_azurekinect_depth`). `source`:
+`cam`, with playback
   `recording`.
 - Zenoh: the PC's router at 127.0.0.1:7447, or `--connect`, `--listen`, `--zenoh-config`.
 - Standalone start: `source install/env.sh`, `zenohd`, then `xblick-azure-kinect [--cuda-device 0]` (or `--playback take.mkv --loop`),

@@ -6,7 +6,8 @@
 //                             [--variant sdk|cpu|cpu-no-interpolation|cpu-keep-flying] [--depth-engine-gpu 0]
 //
 // Reads <base>/depth from shared memory (on the camera's PC, through its Zenoh router) with the node's calibration
-// (<base>/k4a_calibration) and publishes <output>/depth_to_color and <output>/depth_to_color_rect with the same
+// (xblick/<domain>/<base>/k4a_calibration) and publishes <output>/depth_to_color and <output>/depth_to_color_rect with
+// the same
 // CameraInfo, frame, stamp and seq as the node's own (so that viewers and nodes pair them with <base>/color): sdk the
 // SDK's transformation (the node's --sdk-depth-to-color; depth_to_color_rect its nearest-pixel remap), cpu the CPU's
 // with the node's defaults, cpu-no-interpolation and cpu-keep-flying with one of them off (depth_to_color.hpp). The

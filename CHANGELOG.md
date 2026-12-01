@@ -2,6 +2,21 @@
 
 *The node's [overview](README.md). Versions before 0.3.0 are described in the git history only.*
 
+* **0.5.0** (prepared, not released) Durchblick 0.6 (`find_package(xblick 0.6)`) and the camera's own frames.
+
+  Every topic is in the format of ROS 2 Lyrical on `rmw_zenoh`, and a node of 0.6 exchanges no data with programs
+  of 0.5. The poses of the colour camera and the IMU go to ROS's global `/tf_static`, still rooted at the depth
+  frame (was `<base>/tf_static`); the status goes to `/diagnostics` with the camera as its `hardware_id` and the
+  serial number as the value `serial` (was `<base>/diagnostics` with the serial as `hardware_id`). The calibration
+  record moved below the ROS domain: `xblick/<domain>/<base>/k4a_calibration` (was `<base>/k4a_calibration`);
+  `query_calibration` asks there, and xblick-k4abt needs its 0.5.0.
+
+  The frames are the camera's own, named after the base as ROS names a camera's frames: `--depth-frame-id`,
+  `--color-frame-id` and `--imu-frame-id` default to `<base>_depth`, `<base>_color` and `<base>_imu` with `_` for
+  `/` (`armar6/azurekinect`: `armar6_azurekinect_depth`, ...; were `AzureKinectDepthCamera`, `AzureKinectCamera`,
+  `AzureKinectImu`, the nodes of the robot model). The robot's bridge links them to the robot model. `Node` refuses
+  an empty depth or colour frame and names an empty IMU frame `<base>_imu`.
+
 * **0.4.0** Body tracking moved to the repository [xblick-k4abt](https://github.com/xblick/xblick-k4abt), which
   carries the history of its files and continues as xblick-k4abt 0.4.0. This repository builds the camera node, the
   parameter client and their tools only. The camera node's behaviour, streams, options, parameters and the

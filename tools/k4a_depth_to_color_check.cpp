@@ -5,7 +5,8 @@
 //
 // Reads <base>/depth and <base>/depth_to_color from shared memory (on the camera's PC, through its Zenoh router),
 // pairs them by stamp, runs the SDK's transformation (its depth engine, in an EGL context as the node's) on the depth
-// frame with the node's calibration (<base>/k4a_calibration) and compares pixel by pixel, as the offline test does:
+// frame with the node's calibration (xblick/<domain>/<base>/k4a_calibration) and compares pixel by pixel, as the
+// offline test does:
 // where both have a depth, the share within 5 mm; the pixels only one of them has. One line per frame, a summary at
 // the end. Exit status 0 when every frame agrees (99 % within 5 mm, under 2 % covered by only one). It also computes
 // the CPU's depth_to_color itself from the same frames, with and without interpolation, against the same reference,

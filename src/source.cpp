@@ -73,7 +73,7 @@ namespace xblick::k4a_node
                 const auto version = [](const k4a_version_t& x) {
                     return std::to_string(x.major) + "." + std::to_string(x.minor) + "." + std::to_string(x.iteration);
                 };
-                // the serial is the status' hardware_id (Node::report)
+                // the serial is a value of the status (Node::report)
                 info_ = {{"firmware rgb", version(v.rgb)},
                          {"firmware depth", version(v.depth)},
                          {"firmware depth sensor", version(v.depth_sensor)},

@@ -8,8 +8,8 @@
 //                           [--sdk-depth-to-color] [--no-depth-to-color-interpolation] [--keep-flying-pixels]
 //                           [--keep-sparse-pixels] [--max-depth-mm 0] [--sync-publish]
 //                           [--source cam]
-//                           [--depth-frame-id AzureKinectDepthCamera] [--color-frame-id AzureKinectCamera]
-//                           [--imu-frame-id AzureKinectImu] [--no-imu]
+//                           [--depth-frame-id <base>_depth] [--color-frame-id <base>_color]
+//                           [--imu-frame-id <base>_imu] [--no-imu]
 //                           [--color-calibration FILE] [--depth-calibration FILE]   (also with --playback)
 //   xblick-azure-kinect --playback recording.mkv [--loop] [--no-realtime] [--source recording]
 //
@@ -97,9 +97,9 @@ int main(int argc, char** argv)
     options.add_flag("sync-publish", {.help = "publish in the capture loop, one stream after the other"});
     options.add_optional("source", parameter_type::kString,
                          {.help = "the source in the info record (default cam, with --playback recording)"});
-    options.add("depth-frame-id", "AzureKinectDepthCamera", {.help = "the depth camera's frame"});
-    options.add("color-frame-id", "AzureKinectCamera", {.help = "the colour camera's frame"});
-    options.add("imu-frame-id", NodeOptions{}.imu_frame_id, {.help = "the IMU's frame"});
+    options.add("depth-frame-id", "", {.help = "the depth camera's frame (default: the base with _ for /, then _depth)"});
+    options.add("color-frame-id", "", {.help = "the colour camera's frame (default: the base with _ for /, then _color)"});
+    options.add("imu-frame-id", "", {.help = "the IMU's frame (default: the base with _ for /, then _imu)"});
     options.add_flag("no-imu", {.help = "without the IMU"});
     options.add("color-calibration", "", {.help = "a ROS calibration file replacing the colour intrinsics",
                                           .metavar = "FILE"});
@@ -139,9 +139,18 @@ int main(int argc, char** argv)
         }
         // every other option a read-only parameter (a value given with --param or a params file is the one used)
         options.declare(*node_parameters, {}, leave_out);
-        const std::string depth_frame = options.text("depth-frame-id");
-        const std::string color_frame = options.text("color-frame-id");
         NodeOptions node_options;
+        // the frames are the camera's own, named after its base as ROS names a camera's frames (armar6/azurekinect ->
+        // armar6_azurekinect_depth, _color, _imu), never after a robot model's node; the robot's bridge links them
+        std::string base_frame = options.text("base");
+        std::replace(base_frame.begin(), base_frame.end(), '/', '_');
+        const auto frame_or = [&](const char* option, const char* suffix)
+        {
+            const std::string given = options.text(option);
+            return given.empty() ? base_frame + suffix : given;
+        };
+        const std::string depth_frame = frame_or("depth-frame-id", "_depth");
+        const std::string color_frame = frame_or("color-frame-id", "_color");
         node_options.base = options.text("base");
         node_options.depth_to_color = not options.flag("no-depth-to-color");
         node_options.sdk_depth_to_color = options.flag("sdk-depth-to-color");
@@ -150,7 +159,7 @@ int main(int argc, char** argv)
         node_options.depth_to_color_drop_flying = not options.flag("keep-flying-pixels");
         node_options.depth_to_color_drop_sparse = not options.flag("keep-sparse-pixels");
         node_options.max_depth_mm = static_cast<std::uint32_t>(options.integer("max-depth-mm"));
-        node_options.imu_frame_id = options.text("imu-frame-id");
+        node_options.imu_frame_id = frame_or("imu-frame-id", "_imu");
         node_options.cuda_device = cuda_device_from_name(options.text("cuda-device"));
         const double status_period = options.number("status-period");
         use_egl_for_depth_engine(options.has_value("depth-engine-gpu")

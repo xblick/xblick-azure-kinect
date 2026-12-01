@@ -11,8 +11,9 @@
 //   <base>/depth_to_color_rect  16UC1 [mm], depth seen from color_rect's pinhole camera (0 outside the colour image):
 //                          the depth of color_rect's pixels; on the CPU projected into it directly, with the SDK's
 //                          transformation depth_to_color rectified (nearest pixel)
-//   <base>/k4a_calibration a Zenoh queryable: the calibration record (calibration.hpp) that rebuilds the SDK's
-//                          calibration in another process (body tracking, point clouds)
+//   xblick/<domain>/<base>/k4a_calibration  a Zenoh queryable (a key of ours): the calibration record
+//                          (calibration.hpp) that rebuilds the SDK's calibration in another process (body tracking,
+//                          point clouds)
 //   <base>/tf_static       the colour camera's and the IMU's poses in the depth camera's frame (tf2_msgs/TFMessage)
 //   <base>/imu             sensor_msgs/Imu, one per sample (about 1.6 kHz), in the accelerometer's frame
 //   <base>/diagnostics     diagnostic_msgs/DiagnosticArray from report(): rates, drops, temperature, firmware
@@ -62,7 +63,7 @@ namespace xblick::k4a_node
         // skips its older frame (NodeStats::skipped). Off: publish() publishes before it returns (tests, benchmarks).
         bool async_publish = false;
         std::uint32_t slots = 32;        // ring slots per stream (a reader has slots - 1 frame periods)
-        std::string imu_frame_id = "AzureKinectImu";  // the accelerometer's frame (tf_static places it)
+        std::string imu_frame_id;  // the accelerometer's frame (tf_static places it); empty: <base>_imu
         ClockOptions clock;                           // how device time becomes wall time (clock.hpp)
     };
 
@@ -99,7 +100,8 @@ namespace xblick::k4a_node
     // build without XBLICK_K4A_CUDA.
     std::optional<int> cuda_device_from_name(const std::string& name);
 
-    // The calibration record of the node publishing below `base` (its <base>/k4a_calibration). Throws if no node
+    // The calibration record of the node publishing below `base` (its xblick/<domain>/<base>/k4a_calibration).
+    // Throws if no node
     // or several answer within the timeout.
     CalibrationRecord query_calibration(zenoh::Session& session, const std::string& base,
                                         std::chrono::milliseconds timeout = std::chrono::milliseconds(2000));
