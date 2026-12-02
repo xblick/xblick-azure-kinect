@@ -910,7 +910,7 @@ namespace
 
     // <base>/color_rect against the SDK's own projection: a rectified pixel (u, v) shows the ray of P's camera through
     // it, which k4a_calibration_3d_to_2d puts at a point of the colour image; the rectified pixel is the colour
-    // image there (bilinear), black where that point is outside. On the CPU, or on the GPU (NPP) with cuda_device.
+    // image there (bilinear), black where that point is outside. On the CPU, or on the GPU (gpu_rectify.cu) with cuda_device.
     void test_color_rect(const CalibrationRecord& record, zenoh::Session& node_session, zenoh::Session& client,
                          const std::string& base, std::optional<int> cuda_device)
     {
@@ -1024,9 +1024,9 @@ namespace
         const std::uint8_t* decoded = cpu.decode(jpeg, 1280, 720);
         const std::vector<std::uint8_t> reference(decoded, decoded + rgb.size());
 
-        NvJpegDecoder gpu(0);
-        const std::uint64_t ptr = gpu.decode(jpeg, 1280, 720);
-        gpu.synchronize();
+        const std::unique_ptr<NvJpegDecoder> gpu = make_nvjpeg_decoder(0);
+        const std::uint64_t ptr = gpu->decode(jpeg, 1280, 720);
+        gpu->synchronize();
         std::vector<std::uint8_t> host(rgb.size());
         cudaMemcpy(host.data(), reinterpret_cast<void*>(ptr), host.size(), cudaMemcpyDeviceToHost);
         compare(host.data(), reference.data(), host.size(), "nvJPEG");

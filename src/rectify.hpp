@@ -1,8 +1,8 @@
 // The colour image rectified (<base>/color_rect, as ROS's image_proc does it): without its lens distortion, in the
 // camera that the colour CameraInfo's P describes (the device's calibration: P = K, the same focal length and centre;
 // a calibration file: its own P). One map per calibration gives every rectified pixel the point of the camera's image
-// it shows (OpenCV's initUndistortRectifyMap with R = I); per frame a bilinear remap, on the CPU or on the GPU (NPP).
-// A rectified pixel whose point is not inside the camera's image is black.
+// it shows (OpenCV's initUndistortRectifyMap with R = I); per frame a bilinear remap, on the CPU or on the GPU
+// (gpu_rectify.cu). A rectified pixel whose point is not inside the camera's image is black.
 #pragma once
 
 #include <cstdint>
@@ -41,23 +41,18 @@ namespace xblick::k4a_node
     // 0 (no depth) outside: blending would make up depths between a surface and what is behind it, or a hole.
     void remap_depth16(const RectifyMap& map, const std::uint16_t* src, std::uint16_t* dst);
 
-#ifdef XBLICK_K4A_CUDA
-    // The remap on the GPU with NPP (nppiRemap, bilinear), from and to device memory.
+    // The remap on the GPU (bilinear, as NPP's nppiRemap), from and to device memory (gpu_rectify.cu; in the wheel
+    // part of its CUDA module, nvjpeg_decoder.hpp).
     class GpuRectifier
     {
     public:
-        GpuRectifier(int device, const RectifyMap& map);
-        ~GpuRectifier();
-        GpuRectifier(const GpuRectifier&) = delete;
-        GpuRectifier& operator=(const GpuRectifier&) = delete;
+        virtual ~GpuRectifier() = default;
 
         // Remaps the rgb8 image at src (device memory, rows without padding) on stream (a cudaStream_t) into the
         // rectifier's buffer, valid until the next call; the result is ready on that stream when this returns.
-        std::uint64_t rectify(std::uint64_t src, std::uint64_t stream);
-
-    private:
-        struct Impl;
-        std::unique_ptr<Impl> impl_;
+        virtual std::uint64_t rectify(std::uint64_t src, std::uint64_t stream) = 0;
     };
-#endif
+
+    // A rectifier on CUDA device `device` for `map`.
+    std::unique_ptr<GpuRectifier> make_gpu_rectifier(int device, const RectifyMap& map);
 }  // namespace xblick::k4a_node
