@@ -2,7 +2,7 @@
 
 *The node's [overview](README.md). Versions before 0.3.0 are described in the git history only.*
 
-* **0.5.0** (prepared, not released) Durchblick 0.6 (`find_package(xblick 0.6)`) and the camera's own frames.
+* **0.5.0** (2026-12-10) Durchblick 0.6 (`find_package(xblick 0.6)`) and the camera's own frames.
 
   Every topic is in the format of ROS 2 Lyrical on `rmw_zenoh`, and a node of 0.6 exchanges no data with programs
   of 0.5. The poses of the colour camera and the IMU go to ROS's global `/tf_static`, still rooted at the depth

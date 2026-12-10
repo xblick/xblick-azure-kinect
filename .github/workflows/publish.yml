@@ -18,8 +18,8 @@ env:
   ZENOH_VERSION: "1.10.1"
   # zenoh-c 1.10.1 names this Rust in its rust-toolchain.toml (tools/build_wheel.sh checks it)
   RUST_VERSION: "1.97.1"
-  # The core the wheel is built against: Durchblick 0.5.14 (tag v0.5.14), as tools/setup.sh builds it
-  XBLICK_REF: "v0.5.14"
+  # The core the wheel is built against: Durchblick 0.6.0 (tag v0.6.0), as tools/setup.sh builds it
+  XBLICK_REF: "v0.6.0"
 
 jobs:
   build:
