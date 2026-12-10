@@ -38,8 +38,9 @@ def run(*args, program=CAMERA, env=None, timeout=30):
 
 
 def error_line(result) -> str:
-    """The one line on stderr of a program that stopped at its start with exit 1."""
-    lines = [line for line in result.stderr.splitlines() if line.strip()]
+    """The one line on stderr of a program that stopped at its start with exit 1 (besides Durchblick's lines that
+    name the program's ROS 2 nodes)."""
+    lines = [line for line in result.stderr.splitlines() if line.strip() and ": in ROS 2 as node " not in line]
     assert result.returncode == 1 and len(lines) == 1, (result.returncode, result.stdout, result.stderr)
     return lines[0]
 
