@@ -177,8 +177,8 @@ int main(int argc, char** argv)
         // every other option a read-only parameter (a value given with --param or a params file is the one used)
         options.declare(*node_parameters, {}, leave_out);
         NodeOptions node_options;
-        // the frames are the camera's own, named after its base as ROS names a camera's frames (armar6/azurekinect ->
-        // armar6_azurekinect_depth, _color, _imu), never after a robot model's node; the robot's bridge links them
+        // the frames are the camera's own, named after its base as ROS names a camera's frames (robot/azurekinect ->
+        // robot_azurekinect_depth, _color, _imu), never after a robot model's node; the robot's bridge links them
         std::string base_frame = options.text("base");
         std::replace(base_frame.begin(), base_frame.end(), '/', '_');
         const auto frame_or = [&](const char* option, const char* suffix)

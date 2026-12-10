@@ -455,13 +455,13 @@ namespace xblick::k4a_node
         Impl& m = *impl_;
         if (record.depth_frame_id.empty() or record.color_frame_id.empty())
         {
-            // the frames are the camera's own (the program names them after the base, e.g. armar6_azurekinect_depth)
+            // the frames are the camera's own (the program names them after the base, e.g. robot_azurekinect_depth)
             throw std::invalid_argument("xblick-azure-kinect: the depth and colour frames must be set");
         }
         m.o = options;
         if (m.o.imu_frame_id.empty())
         {
-            // the IMU's frame named after the base, as the program names every frame (armar6_azurekinect_imu)
+            // the IMU's frame named after the base, as the program names every frame (robot_azurekinect_imu)
             m.o.imu_frame_id = check_name(options.base) + "_imu";
             std::replace(m.o.imu_frame_id.begin(), m.o.imu_frame_id.end(), '/', '_');
         }

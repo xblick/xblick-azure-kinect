@@ -75,9 +75,9 @@ The five short options refuse the value `auto`. Give the value, or set the `auto
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| `--depth-frame-id NAME` | `<base>_depth`, the base with `_` for `/` (`armar6_azurekinect_depth`) | The frame of depth and IR. |
-| `--color-frame-id NAME` | `<base>_color` (`armar6_azurekinect_color`) | The frame of the colour streams. |
-| `--imu-frame-id NAME` | `<base>_imu` (`armar6_azurekinect_imu`) | The frame of the IMU messages. |
+| `--depth-frame-id NAME` | `<base>_depth`, the base with `_` for `/` (`robot_azurekinect_depth`) | The frame of depth and IR. |
+| `--color-frame-id NAME` | `<base>_color` (`robot_azurekinect_color`) | The frame of the colour streams. |
+| `--imu-frame-id NAME` | `<base>_imu` (`robot_azurekinect_imu`) | The frame of the IMU messages. |
 | `--no-imu` | off | Do not publish the IMU. |
 | `--color-calibration FILE` | none | A ROS calibration file that replaces the colour intrinsics. |
 | `--depth-calibration FILE` | none | A ROS calibration file that replaces the depth intrinsics. |

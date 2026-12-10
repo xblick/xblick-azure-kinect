@@ -13,7 +13,7 @@
 
   The frames are the camera's own, named after the base as ROS names a camera's frames: `--depth-frame-id`,
   `--color-frame-id` and `--imu-frame-id` default to `<base>_depth`, `<base>_color` and `<base>_imu` with `_` for
-  `/` (`armar6/azurekinect`: `armar6_azurekinect_depth`, ...; were `AzureKinectDepthCamera`, `AzureKinectCamera`,
+  `/` (`robot/azurekinect`: `robot_azurekinect_depth`, ...; were `AzureKinectDepthCamera`, `AzureKinectCamera`,
   `AzureKinectImu`, the nodes of the robot model). The robot's bridge links them to the robot model. `Node` refuses
   an empty depth or colour frame and names an empty IMU frame `<base>_imu`.
 
